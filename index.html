@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>运动记录工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+        .streak-banner {
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .streak-banner .icon {
+            font-size: 2rem;
+        }
+        .streak-banner .text {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        .streak-banner .days {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        .summary-item {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+        }
+        .summary-item .number {
+            font-size: 2rem;
+            font-weight: bold;
+            display: block;
+        }
+        .summary-item .label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            font-weight: 600;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .record-list {
+            list-style: none;
+        }
+        .record-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.2s;
+        }
+        .record-item:last-child {
+            border-bottom: none;
+        }
+        .record-item:hover {
+            background: #f8f9ff;
+        }
+        .type-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        .type-跑步 { background: #ff6b6b; }
+        .type-游泳 { background: #4ecdc4; }
+        .type-骑行 { background: #45b7d1; }
+        .type-力量训练 { background: #f9ca24; }
+        .type-其他 { background: #a29bfe; }
+        .record-content {
+            flex: 1;
+            min-width: 0;
+        }
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .record-type {
+            font-weight: 600;
+            color: #333;
+        }
+        .record-date {
+            font-size: 0.85rem;
+            color: #999;
+        }
+        .record-details {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        .record-details span {
+            margin-right: 15px;
+        }
+        .record-note {
+            margin-top: 5px;
+            font-size: 0.85rem;
+            color: #888;
+            font-style: italic;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+        .empty-state .icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+        .message {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+            .streak-banner .text {
+                font-size: 1rem;
+            }
+            .streak-banner .days {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏃 运动记录工具</h1>
+        
+        <div class="streak-banner">
+            <span class="icon">🔥</span>
+            <span class="text">连续运动</span>
+            <span class="days" id="streak-days">0</span>
+            <span class="text">天</span>
+        </div>
+
+        <div class="card">
+            <h2>📊 本周汇总</h2>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <span class="number" id="week-count">0</span>
+                    <span class="label">运动次数</span>
+                </div>
+                <div class="summary-item">
+                    <span class="number" id="week-duration">0</span>
+                    <span class="label">总时长（分钟）</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>➕ 添加记录</h2>
+            <div id="message" class="message"></div>
+            <form id="workout-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="type">运动类型</label>
+                        <select id="type" name="type" required>
+                            <option value="">请选择</option>
+                            <option value="跑步">🏃 跑步</option>
+                            <option value="游泳">🏊 游泳</option>
+                            <option value="骑行">🚴 骑行</option>
+                            <option value="力量训练">💪 力量训练</option>
+                            <option value="其他">📋 其他</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="duration">时长（分钟）</label>
+                        <input type="number" id="duration" name="duration" min="1" required placeholder="例如：30">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="calories">消耗卡路里（可选）</label>
+                        <input type="number" id="calories" name="calories" min="0" placeholder="例如：200">
+                    </div>
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn">记录运动</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="note">备注（可选）</label>
+                    <textarea id="note" name="note" rows="2" placeholder="记录一下今天的感受..."></textarea>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>📜 最近记录</h2>
+            <ul class="record-list" id="record-list">
+                <div class="empty-state">
+                    <div class="icon">📝</div>
+                    <div>还没有运动记录，开始记录你的第一次运动吧！</div>
+                </div>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const typeIcons = {
+            '跑步': '🏃',
+            '游泳': '🏊',
+            '骑行': '🚴',
+            '力量训练': '💪',
+            '其他': '📋'
+        };
+
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const recordDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            const diffDays = Math.floor((today - recordDate) / (1000 * 60 * 60 * 24));
+            
+            const timeStr = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            
+            if (diffDays === 0) {
+                return `今天 ${timeStr}`;
+            } else if (diffDays === 1) {
+                return `昨天 ${timeStr}`;
+            } else if (diffDays < 7) {
+                const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+                return `${weekdays[date.getDay()]} ${timeStr}`;
+            } else {
+                return `${date.getMonth() + 1}月${date.getDate()}日 ${timeStr}`;
+            }
+        }
+
+        function showMessage(text, type) {
+            const msgEl = document.getElementById('message');
+            msgEl.textContent = text;
+            msgEl.className = `message ${type}`;
+            setTimeout(() => {
+                msgEl.className = 'message';
+            }, 3000);
+        }
+
+        function renderRecords(records) {
+            const listEl = document.getElementById('record-list');
+            if (!records || records.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📝</div>
+                        <div>还没有运动记录，开始记录你的第一次运动吧！</div>
+                    </div>
+                `;
+                return;
+            }
+            listEl.innerHTML = records.map(record => `
+                <li class="record-item">
+                    <div class="type-icon type-${record.type}">${typeIcons[record.type] || '📋'}</div>
+                    <div class="record-content">
+                        <div class="record-header">
+                            <span class="record-type">${record.type}</span>
+                            <span class="record-date">${formatDate(record.created_at)}</span>
+                        </div>
+                        <div class="record-details">
+                            <span>⏱️ ${record.duration} 分钟</span>
+                            ${record.calories ? `<span>🔥 ${record.calories} 卡路里</span>` : ''}
+                        </div>
+                        ${record.note ? `<div class="record-note">${record.note}</div>` : ''}
+                    </div>
+                </li>
+            `).join('');
+        }
+
+        function updateSummary(data) {
+            document.getElementById('streak-days').textContent = data.streak;
+            document.getElementById('week-count').textContent = data.week_summary.count;
+            document.getElementById('week-duration').textContent = data.week_summary.total_duration;
+            renderRecords(data.recent_records);
+        }
+
+        async function loadData() {
+            try {
+                const response = await fetch('/api/summary');
+                const data = await response.json();
+                updateSummary(data);
+            } catch (error) {
+                console.error('Failed to load data:', error);
+            }
+        }
+
+        async function submitForm(e) {
+            e.preventDefault();
+            const formData = {
+                type: document.getElementById('type').value,
+                duration: parseInt(document.getElementById('duration').value),
+                calories: document.getElementById('calories').value || null,
+                note: document.getElementById('note').value || ''
+            };
+            if (formData.calories !== null) {
+                formData.calories = parseInt(formData.calories);
+            }
+            try {
+                const response = await fetch('/api/records', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    showMessage('✅ 运动记录添加成功！', 'success');
+                    document.getElementById('workout-form').reset();
+                    await loadData();
+                } else {
+                    showMessage('❌ ' + (result.message || '添加失败'), 'error');
+                }
+            } catch (error) {
+                showMessage('❌ 网络错误，请重试', 'error');
+                console.error('Submit error:', error);
+            }
+        }
+
+        document.getElementById('workout-form').addEventListener('submit', submitForm);
+        loadData();
+    </script>
+</body>
+</html>
